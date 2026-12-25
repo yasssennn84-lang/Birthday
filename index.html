@@ -296,7 +296,7 @@ gap: 8px;
 
 .player-btn {
 flex: 1;
-min-width: 64px;
+min-width: 60px;
 background: var(--burgundy-main);
 color: var(--cream);
 border: 1px solid rgba(217, 178, 111, 0.5);
@@ -504,6 +504,7 @@ h1 { font-family: var(--script-font); font-size: 3.1rem; font-weight: 400; color
 <div class="player-controls">
 <button type="button" class="player-btn" id="prevTrackBtn">Prev</button>
 <button type="button" class="player-btn" id="playEmbedBtn">Play</button>
+<button type="button" class="player-btn" id="stopPlaylistBtn">Stop</button>
 <a class="player-btn" id="openYouTubeBtn" href="#" target="_blank" rel="noopener noreferrer">YouTube</a>
 <button type="button" class="player-btn" id="nextTrackBtn">Next</button>
 </div>
@@ -662,12 +663,20 @@ bgMusic.pause();
 }
 }
 
-function resumeBgMusicIfPlaylistEmpty() {
+function resumeBgMusic() {
 isPlaylistTrackPlaying = false;
-if (!tracks.length) {
 bgMusicPausedByUser = false;
 playBgMusic();
 }
+
+function stopPlaylistAndResumeBg() {
+youtubeFrame.src = '';
+youtubeFrame.classList.remove('active');
+currentIndex = -1;
+nowPlayingName.textContent = 'No song selected';
+openYouTubeBtn.href = '#';
+renderTracks();
+resumeBgMusic();
 }
 
 window.addEventListener('DOMContentLoaded', playBgMusic);
@@ -830,12 +839,7 @@ function removeTrack(index) {
 if (IS_LOCKED_EXPORT) return;
 tracks.splice(index, 1);
 if (!tracks.length) {
-currentIndex = -1;
-youtubeFrame.src = '';
-youtubeFrame.classList.remove('active');
-nowPlayingName.textContent = 'No song selected';
-openYouTubeBtn.href = '#';
-resumeBgMusicIfPlaylistEmpty();
+stopPlaylistAndResumeBg();
 } else {
 selectTrack(Math.min(index, tracks.length - 1), false);
 }
@@ -910,6 +914,7 @@ document.getElementById('playEmbedBtn')?.addEventListener('click', function () {
 if (!tracks.length) return;
 selectTrack(currentIndex === -1 ? 0 : currentIndex, true);
 });
+document.getElementById('stopPlaylistBtn')?.addEventListener('click', stopPlaylistAndResumeBg);
 openYouTubeBtn?.addEventListener('click', pauseBgMusicForPlaylist);
 
 document.addEventListener('keydown', function (e) {
