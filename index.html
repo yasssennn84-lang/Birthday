@@ -38,6 +38,15 @@ position: relative;
 
 body.locked-gift { user-select: none; -webkit-user-select: none; }
 
+body.pin-active .stage,
+body.pin-active .playlist-tab,
+body.pin-active .playlist-drawer,
+body.pin-active .drawer-backdrop {
+filter: blur(8px);
+pointer-events: none !important;
+transition: filter 0.35s ease;
+}
+
 #openToggle, #playlistToggle {
 position: fixed;
 opacity: 0;
@@ -46,14 +55,89 @@ width: 0;
 height: 0;
 }
 
-.petals-container {
+.pin-gate {
 position: fixed;
 inset: 0;
+z-index: 150;
+background: radial-gradient(circle at top, rgba(116, 22, 40, 0.88), rgba(38, 5, 12, 0.95));
+display: flex;
+align-items: center;
+justify-content: center;
+padding: 20px;
+opacity: 0;
+visibility: hidden;
 pointer-events: none;
-overflow: hidden;
-z-index: 1;
-contain: strict;
+transition: opacity 0.32s ease, visibility 0.32s ease;
 }
+
+.pin-gate.open {
+opacity: 1;
+visibility: visible;
+pointer-events: auto;
+}
+
+.pin-card {
+width: 100%;
+max-width: 360px;
+background: linear-gradient(165deg, #fff9f7 0%, #f5dfe4 100%);
+color: var(--burgundy-dark);
+border-radius: 24px;
+padding: 28px 22px;
+border: 2px solid var(--gold);
+box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+text-align: center;
+transform: translateY(18px) scale(0.94);
+opacity: 0;
+transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+}
+
+.pin-gate.open .pin-card {
+transform: translateY(0) scale(1);
+opacity: 1;
+}
+
+@keyframes pinShake {
+0%, 100% { transform: translateX(0); }
+20% { transform: translateX(-8px); }
+40% { transform: translateX(8px); }
+60% { transform: translateX(-5px); }
+80% { transform: translateX(5px); }
+}
+
+.pin-card.shake { animation: pinShake 0.36s ease; }
+
+.pin-title { font-family: var(--script-font); font-size: 2.5rem; color: var(--burgundy-main); line-height: 1.1; margin-bottom: 4px; }
+.pin-subtitle { font-size: 0.82rem; color: #6b3843; margin-bottom: 16px; }
+.pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 12px; }
+
+.pin-dot {
+width: 15px;
+height: 15px;
+border-radius: 50%;
+border: 2px solid var(--burgundy-main);
+background: transparent;
+transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.pin-dot.filled { background: var(--burgundy-main); transform: scale(1.12); }
+.pin-error { min-height: 18px; font-size: 0.78rem; color: #9e1b32; font-weight: 600; margin-bottom: 10px; }
+.pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+.pin-key {
+height: 48px;
+border-radius: 14px;
+border: 1px solid rgba(89, 15, 29, 0.25);
+background: #ffffff;
+color: var(--burgundy-dark);
+font-size: 1.05rem;
+font-weight: 600;
+cursor: pointer;
+}
+
+.pin-key:active { background: #f2d5dc; }
+.pin-key--gold { background: var(--burgundy-main); color: var(--gold); font-size: 0.82rem; }
+
+.petals-container { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; contain: strict; }
 
 .petal {
 position: absolute;
@@ -105,11 +189,7 @@ box-shadow: 6px 8px 24px rgba(0, 0, 0, 0.45);
 transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, background 0.25s ease;
 }
 
-#openToggle:checked ~ .playlist-tab {
-opacity: 1;
-pointer-events: auto;
-transform: translate3d(0, -50%, 0);
-}
+#openToggle:checked ~ .playlist-tab { opacity: 1; pointer-events: auto; transform: translate3d(0, -50%, 0); }
 
 .drawer-backdrop {
 position: fixed;
@@ -123,11 +203,7 @@ cursor: pointer;
 transition: opacity 0.28s ease, visibility 0.28s ease;
 }
 
-#playlistToggle:checked ~ .drawer-backdrop {
-opacity: 1;
-visibility: visible;
-pointer-events: auto;
-}
+#playlistToggle:checked ~ .drawer-backdrop { opacity: 1; visibility: visible; pointer-events: auto; }
 
 .playlist-drawer {
 position: fixed;
@@ -149,24 +225,10 @@ will-change: transform;
 overflow-y: auto;
 }
 
-#playlistToggle:checked ~ .playlist-drawer {
-transform: translate3d(0, 0, 0);
-}
+#playlistToggle:checked ~ .playlist-drawer { transform: translate3d(0, 0, 0); }
 
-.drawer-header {
-display: flex;
-align-items: center;
-justify-content: space-between;
-border-bottom: 1px solid rgba(217, 178, 111, 0.28);
-padding-bottom: 12px;
-}
-
-.drawer-title {
-font-family: var(--script-font);
-font-size: 2rem;
-color: var(--gold);
-line-height: 1;
-}
+.drawer-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(217, 178, 111, 0.28); padding-bottom: 12px; }
+.drawer-title { font-family: var(--script-font); font-size: 2rem; color: var(--gold); line-height: 1; }
 
 .drawer-close {
 background: transparent;
@@ -216,11 +278,7 @@ font-size: 0.84rem;
 cursor: pointer;
 }
 
-.playlist-hint {
-font-size: 0.76rem;
-color: var(--gold);
-min-height: 16px;
-}
+.playlist-hint { font-size: 0.76rem; color: var(--gold); min-height: 16px; }
 
 .now-playing-box {
 background: rgba(255, 247, 244, 0.07);
@@ -232,22 +290,8 @@ flex-direction: column;
 gap: 8px;
 }
 
-.now-playing-label {
-font-size: 0.72rem;
-text-transform: uppercase;
-letter-spacing: 1px;
-color: var(--soft-rose);
-}
-
-.now-playing-name {
-font-size: 0.9rem;
-font-weight: 600;
-color: var(--cream);
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-}
-
+.now-playing-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--soft-rose); }
+.now-playing-name { font-size: 0.9rem; font-weight: 600; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-controls { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .player-btn {
@@ -264,25 +308,9 @@ text-decoration: none;
 text-align: center;
 }
 
-.embed-frame {
-width: 100%;
-height: 185px;
-border: none;
-border-radius: 10px;
-display: none;
-background: #140206;
-}
-
+.embed-frame { width: 100%; height: 185px; border: none; border-radius: 10px; display: none; background: #140206; }
 .embed-frame.active { display: block; }
-
-.track-list {
-flex: 1;
-overflow-y: auto;
-display: flex;
-flex-direction: column;
-gap: 8px;
-padding-right: 2px;
-}
+.track-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
 
 .track-item {
 display: flex;
@@ -294,26 +322,11 @@ border-radius: 12px;
 background: rgba(255, 247, 244, 0.05);
 border: 1px solid transparent;
 cursor: pointer;
-transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.track-item:hover { background: rgba(255, 247, 244, 0.1); }
-.track-item.active {
-background: rgba(217, 178, 111, 0.16);
-border-color: rgba(217, 178, 111, 0.7);
-}
-
+.track-item.active { background: rgba(217, 178, 111, 0.16); border-color: rgba(217, 178, 111, 0.7); }
 .track-meta { min-width: 0; flex: 1; }
-
-.track-title {
-font-size: 0.85rem;
-font-weight: 600;
-color: var(--cream);
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-}
-
+.track-title { font-size: 0.85rem; font-weight: 600; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .track-type { font-size: 0.7rem; color: var(--soft-rose); margin-top: 2px; }
 
 .track-remove {
@@ -326,65 +339,16 @@ font-size: 0.72rem;
 cursor: pointer;
 }
 
-.stage {
-position: relative;
-z-index: 5;
-width: 100%;
-max-width: 540px;
-display: flex;
-flex-direction: column;
-align-items: center;
-gap: 18px;
-}
+.stage { position: relative; z-index: 5; width: 100%; max-width: 540px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.envelope-screen { display: flex; flex-direction: column; align-items: center; gap: 18px; perspective: 1200px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.45s ease, transform 0.5s ease; }
+.intro-hint { font-size: 0.88rem; color: var(--soft-rose); letter-spacing: 1.2px; text-transform: uppercase; animation: pulse 2.2s ease-in-out infinite; }
 
-.envelope-screen {
-display: flex;
-flex-direction: column;
-align-items: center;
-gap: 18px;
-perspective: 1200px;
-cursor: pointer;
--webkit-tap-highlight-color: transparent;
-transition: opacity 0.45s ease, transform 0.5s ease;
-}
-
-.intro-hint {
-font-size: 0.88rem;
-color: var(--soft-rose);
-letter-spacing: 1.2px;
-text-transform: uppercase;
-animation: pulse 2.2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-0%, 100% { opacity: 0.65; }
-50% { opacity: 1; }
-}
+@keyframes pulse { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
 
 .envelope-scene { position: relative; width: 334px; height: 226px; display: block; }
-
-.envelope-back {
-position: absolute;
-inset: 0;
-background: #3d0913;
-border-radius: 14px;
-box-shadow: 0 24px 55px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(217, 178, 111, 0.35);
-z-index: 1;
-}
-
+.envelope-back { position: absolute; inset: 0; background: #3d0913; border-radius: 14px; box-shadow: 0 24px 55px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(217, 178, 111, 0.35); z-index: 1; }
 .envelope-pocket { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; z-index: 3; pointer-events: none; }
-
-.envelope-bottom {
-position: absolute;
-bottom: 0;
-left: 0;
-width: 0;
-height: 0;
-border-left: 167px solid #570f1d;
-border-right: 167px solid #570f1d;
-border-bottom: 118px solid #6b1424;
-border-top: 108px solid transparent;
-}
+.envelope-bottom { position: absolute; bottom: 0; left: 0; width: 0; height: 0; border-left: 167px solid #570f1d; border-right: 167px solid #570f1d; border-bottom: 118px solid #6b1424; border-top: 108px solid transparent; }
 
 .envelope-flap {
 position: absolute;
@@ -454,42 +418,11 @@ will-change: transform, opacity;
 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-.card::before {
-content: "";
-position: absolute;
-inset: 11px;
-border: 1px solid rgba(130, 27, 46, 0.22);
-border-radius: 18px;
-pointer-events: none;
-}
+.card::before { content: ""; position: absolute; inset: 11px; border: 1px solid rgba(130, 27, 46, 0.22); border-radius: 18px; pointer-events: none; }
+.lily-bouquet { width: 225px; height: 152px; margin: -8px auto 6px; display: block; animation: gentleSway 4.8s ease-in-out infinite; transform-origin: bottom center; }
+@keyframes gentleSway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 
-.lily-bouquet {
-width: 225px;
-height: 152px;
-margin: -8px auto 6px;
-display: block;
-animation: gentleSway 4.8s ease-in-out infinite;
-transform-origin: bottom center;
-}
-
-@keyframes gentleSway {
-0%, 100% { transform: rotate(-1.5deg); }
-50% { transform: rotate(1.5deg); }
-}
-
-.badge {
-display: inline-block;
-padding: 5px 18px;
-background: var(--burgundy-main);
-color: var(--gold);
-border-radius: 999px;
-font-size: 0.75rem;
-letter-spacing: 1.4px;
-text-transform: uppercase;
-margin-bottom: 12px;
-font-weight: 600;
-}
-
+.badge { display: inline-block; padding: 5px 18px; background: var(--burgundy-main); color: var(--gold); border-radius: 999px; font-size: 0.75rem; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 12px; font-weight: 600; }
 h1 { font-family: var(--script-font); font-size: 3.1rem; font-weight: 400; color: var(--burgundy-main); margin-bottom: 4px; line-height: 1.15; }
 .recipient { font-family: var(--script-font); font-size: 2rem; color: var(--burgundy-light); margin-bottom: 14px; }
 .divider { width: 96px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 0 auto 16px; }
@@ -501,34 +434,66 @@ h1 { font-family: var(--script-font); font-size: 3.1rem; font-weight: 400; color
 .btn { background: var(--burgundy-main); color: var(--cream); border: 1px solid rgba(217, 178, 111, 0.65); padding: 9px 18px; border-radius: 999px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: inline-block; text-decoration: none; }
 .btn-ghost { background: transparent; color: var(--burgundy-main); border-color: rgba(89, 15, 29, 0.35); }
 
-.modal-backdrop { position: fixed; inset: 0; background: rgba(23, 3, 7, 0.82); display: none; align-items: center; justify-content: center; z-index: 120; padding: 16px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(23, 3, 7, 0.82); display: none; align-items: center; justify-content: center; z-index: 160; padding: 16px; }
 .modal-backdrop.open { display: flex; }
-.modal { width: 100%; max-width: 450px; background: #fff8f6; color: var(--burgundy-dark); border-radius: 22px; padding: 24px; border: 2px solid var(--gold); box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55); }
+.modal { width: 100%; max-width: 450px; background: #fff8f6; color: var(--burgundy-dark); border-radius: 22px; padding: 24px; border: 2px solid var(--gold); box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55); max-height: 90vh; overflow-y: auto; }
 .modal h2 { font-family: var(--script-font); color: var(--burgundy-main); margin-bottom: 12px; font-size: 2.3rem; }
 .field { margin-bottom: 12px; text-align: left; }
 .field label { display: block; font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 5px; color: var(--burgundy-main); }
 .field input, .field textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #d7b7be; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.92rem; color: #26050c; background: #ffffff; }
 .field textarea { min-height: 115px; resize: vertical; line-height: 1.55; }
+.pin-settings-box { background: #f9ecef; border: 1px solid rgba(89, 15, 29, 0.22); border-radius: 14px; padding: 12px; margin-bottom: 12px; text-align: left; }
+.pin-toggle-row { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; color: var(--burgundy-main); margin-bottom: 8px; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 </style>
 </head>
 <body>
+<audio id="bgMusic" src="./The%20night%20we%20met.m4a" preload="auto" loop></audio>
+
 <input type="checkbox" id="openToggle" />
 <input type="checkbox" id="playlistToggle" />
 
-<label for="playlistToggle" class="playlist-tab" id="playlistTab">Playlist</label>
-<label for="playlistToggle" class="drawer-backdrop" id="drawerBackdrop" aria-label="Close playlist"></label>
+<div class="pin-gate" id="pinGate" aria-modal="true" role="dialog">
+<div class="pin-card" id="pinCard">
+<div class="pin-title">Secret Lock</div>
+<div class="pin-subtitle">Enter the 4-digit code to open your gift</div>
+<div class="pin-dots" id="pinDots">
+<span class="pin-dot"></span>
+<span class="pin-dot"></span>
+<span class="pin-dot"></span>
+<span class="pin-dot"></span>
+</div>
+<div class="pin-error" id="pinError"></div>
+<div class="pin-keypad" id="pinKeypad">
+<button type="button" class="pin-key" data-digit="1">1</button>
+<button type="button" class="pin-key" data-digit="2">2</button>
+<button type="button" class="pin-key" data-digit="3">3</button>
+<button type="button" class="pin-key" data-digit="4">4</button>
+<button type="button" class="pin-key" data-digit="5">5</button>
+<button type="button" class="pin-key" data-digit="6">6</button>
+<button type="button" class="pin-key" data-digit="7">7</button>
+<button type="button" class="pin-key" data-digit="8">8</button>
+<button type="button" class="pin-key" data-digit="9">9</button>
+<button type="button" class="pin-key pin-key--gold" id="pinClearBtn">Clear</button>
+<button type="button" class="pin-key" data-digit="0">0</button>
+<button type="button" class="pin-key pin-key--gold" id="pinBackBtn">⌫</button>
+</div>
+</div>
+</div>
 
-<aside class="playlist-drawer" id="playlistDrawer" aria-label="YouTube Playlist">
+<label for="playlistToggle" class="playlist-tab" id="playlistTab">Picks for you</label>
+<label for="playlistToggle" class="drawer-backdrop" id="drawerBackdrop" aria-label="Close Picks for you"></label>
+
+<aside class="playlist-drawer" id="playlistDrawer" aria-label="Picks for you">
 <div class="drawer-header">
-<h2 class="drawer-title">Playlist</h2>
-<label for="playlistToggle" class="drawer-close" id="drawerClose" aria-label="Close playlist">✕</label>
+<h2 class="drawer-title">Picks for you</h2>
+<label for="playlistToggle" class="drawer-close" id="drawerClose" aria-label="Close Picks for you">✕</label>
 </div>
 
 <div class="playlist-form" id="playlistForm">
 <input type="text" id="trackTitleInput" placeholder="Song title (optional)" />
 <input type="text" id="trackUrlInput" placeholder="Paste YouTube link (youtu.be or youtube.com)..." />
-<button type="button" class="playlist-add-btn" id="addTrackBtn">+ Add to Playlist</button>
+<button type="button" class="playlist-add-btn" id="addTrackBtn">+ Add to Picks for you</button>
 <div class="playlist-hint" id="playlistHint"></div>
 </div>
 
@@ -621,7 +586,7 @@ Like lilies in bloom, may your days stay radiant and full of peace.</p>
 <div class="date-label" id="displayDate">December 25, 2026</div>
 
 <div class="controls" id="editorControls">
-<button class="btn" id="openEditBtn" type="button" data-editor-only="true">Edit Text</button>
+<button class="btn" id="openEditBtn" type="button" data-editor-only="true">Edit Text & PIN</button>
 <button class="btn" id="exportBtn" type="button" data-editor-only="true">Export Locked HTML</button>
 <label for="openToggle" class="btn btn-ghost" id="closeEnvelopeBtn">Close Envelope</label>
 </div>
@@ -636,6 +601,18 @@ Like lilies in bloom, may your days stay radiant and full of peace.</p>
 <div class="field"><label for="inputRecipient">Recipient</label><input type="text" id="inputRecipient"></div>
 <div class="field"><label for="inputMessage">Message</label><textarea id="inputMessage"></textarea></div>
 <div class="field"><label for="inputSender">Signature</label><input type="text" id="inputSender"></div>
+
+<div class="pin-settings-box" data-editor-only="true">
+<label class="pin-toggle-row">
+<input type="checkbox" id="inputPinEnabled">
+<span>Enable 4-Digit Lock</span>
+</label>
+<div class="field" style="margin-bottom:0;">
+<label for="inputPinCode">4-Digit PIN (Editable before export)</label>
+<input type="text" id="inputPinCode" inputmode="numeric" maxlength="4" placeholder="e.g. 2512">
+</div>
+</div>
+
 <div class="modal-actions">
 <button class="btn btn-ghost" id="cancelEditBtn" type="button">Cancel</button>
 <button class="btn" id="saveEditBtn" type="button">Save Changes</button>
@@ -644,13 +621,21 @@ Like lilies in bloom, may your days stay radiant and full of peace.</p>
 </div>
 
 <script id="embeddedPlaylistData" type="application/json">[]</script>
+<script id="embeddedPinConfig" type="application/json">{"enabled":false,"hash":""}</script>
 <script>
 const IS_LOCKED_EXPORT = false;
 const STORAGE_KEY = 'burgundy_lily_birthday_gift_clean_v1';
 const PLAYLIST_STORAGE_KEY = 'burgundy_lily_playlist_yt_v1';
+const PIN_STORAGE_KEY = 'burgundy_lily_pin_v1';
 
+const bgMusic = document.getElementById('bgMusic');
 const openToggle = document.getElementById('openToggle');
 const playlistToggle = document.getElementById('playlistToggle');
+const envelopeScreen = document.getElementById('envelopeScreen');
+const pinGate = document.getElementById('pinGate');
+const pinCard = document.getElementById('pinCard');
+const pinDots = Array.from(document.querySelectorAll('#pinDots .pin-dot'));
+const pinError = document.getElementById('pinError');
 const trackListEl = document.getElementById('trackList');
 const youtubeFrame = document.getElementById('youtubeFrame');
 const nowPlayingName = document.getElementById('nowPlayingName');
@@ -659,6 +644,144 @@ const openYouTubeBtn = document.getElementById('openYouTubeBtn');
 
 let tracks = [];
 let currentIndex = -1;
+let pinConfig = { enabled: false, code: '' };
+let enteredPin = '';
+let isUnlockedInSession = false;
+let isPlaylistTrackPlaying = false;
+let bgMusicPausedByUser = false;
+
+function playBgMusic() {
+if (!bgMusic || isPlaylistTrackPlaying || bgMusicPausedByUser) return;
+bgMusic.play().catch(function () {});
+}
+
+function pauseBgMusicForPlaylist() {
+isPlaylistTrackPlaying = true;
+if (bgMusic && !bgMusic.paused) {
+bgMusic.pause();
+}
+}
+
+function resumeBgMusicIfPlaylistEmpty() {
+isPlaylistTrackPlaying = false;
+if (!tracks.length) {
+bgMusicPausedByUser = false;
+playBgMusic();
+}
+}
+
+window.addEventListener('DOMContentLoaded', playBgMusic);
+document.addEventListener('pointerdown', function unlockBgAudioOnce() {
+playBgMusic();
+document.removeEventListener('pointerdown', unlockBgAudioOnce);
+}, { passive: true });
+
+function simpleFallbackHash(str) {
+let h = 2166136261;
+for (let i = 0; i < str.length; i++) {
+h ^= str.charCodeAt(i);
+h = Math.imul(h, 16777619);
+}
+return 'fnv_' + (h >>> 0).toString(16);
+}
+
+async function hashPin(code) {
+const normalized = String(code || '').trim();
+if (!normalized) return '';
+if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+try {
+const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+} catch (e) {}
+}
+return simpleFallbackHash(normalized);
+}
+
+function renderPinDots() {
+pinDots.forEach((dot, idx) => dot.classList.toggle('filled', idx < enteredPin.length));
+}
+
+function openPinGate() {
+enteredPin = '';
+renderPinDots();
+pinError.textContent = '';
+document.body.classList.add('pin-active');
+pinGate.classList.add('open');
+}
+
+function closePinGate() {
+document.body.classList.remove('pin-active');
+pinGate.classList.remove('open');
+}
+
+function triggerPinShake() {
+pinCard.classList.remove('shake');
+void pinCard.offsetWidth;
+pinCard.classList.add('shake');
+}
+
+async function verifyEnteredPin() {
+const candidateHash = await hashPin(enteredPin);
+let matches = false;
+if (IS_LOCKED_EXPORT) {
+matches = Boolean(pinConfig.hash) && candidateHash === pinConfig.hash;
+} else {
+const expectedHash = pinConfig.code ? await hashPin(pinConfig.code) : pinConfig.hash;
+matches = Boolean(expectedHash) && candidateHash === expectedHash;
+}
+
+if (matches) {
+isUnlockedInSession = true;
+closePinGate();
+openToggle.checked = true;
+playBgMusic();
+} else {
+pinError.textContent = 'Incorrect 4-digit PIN.';
+enteredPin = '';
+renderPinDots();
+triggerPinShake();
+}
+}
+
+envelopeScreen.addEventListener('click', function (e) {
+playBgMusic();
+if (pinConfig.enabled && !isUnlockedInSession) {
+e.preventDefault();
+openToggle.checked = false;
+openPinGate();
+}
+});
+
+openToggle.addEventListener('change', function () {
+if (openToggle.checked && pinConfig.enabled && !isUnlockedInSession) {
+openToggle.checked = false;
+openPinGate();
+return;
+}
+if (!openToggle.checked) playlistToggle.checked = false;
+});
+
+document.querySelectorAll('#pinKeypad .pin-key[data-digit]').forEach(btn => {
+btn.addEventListener('click', () => {
+if (enteredPin.length >= 4) return;
+pinError.textContent = '';
+enteredPin += btn.getAttribute('data-digit');
+renderPinDots();
+if (enteredPin.length === 4) verifyEnteredPin();
+});
+});
+
+document.getElementById('pinClearBtn')?.addEventListener('click', () => {
+enteredPin = '';
+pinError.textContent = '';
+renderPinDots();
+});
+
+document.getElementById('pinBackBtn')?.addEventListener('click', () => {
+enteredPin = enteredPin.slice(0, -1);
+pinError.textContent = '';
+renderPinDots();
+});
 
 function extractYouTubeId(rawUrl) {
 if (!rawUrl) return null;
@@ -666,17 +789,11 @@ const s = String(rawUrl).trim();
 if (s.length === 11 && s.indexOf('/') === -1 && s.indexOf('?') === -1) return s;
 
 let candidate = '';
-if (s.indexOf('youtu.be/') !== -1) {
-candidate = s.split('youtu.be/')[1];
-} else if (s.indexOf('v=') !== -1) {
-candidate = s.split('v=')[1];
-} else if (s.indexOf('/shorts/') !== -1) {
-candidate = s.split('/shorts/')[1];
-} else if (s.indexOf('/embed/') !== -1) {
-candidate = s.split('/embed/')[1];
-} else if (s.indexOf('/live/') !== -1) {
-candidate = s.split('/live/')[1];
-}
+if (s.indexOf('youtu.be/') !== -1) candidate = s.split('youtu.be/')[1];
+else if (s.indexOf('v=') !== -1) candidate = s.split('v=')[1];
+else if (s.indexOf('/shorts/') !== -1) candidate = s.split('/shorts/')[1];
+else if (s.indexOf('/embed/') !== -1) candidate = s.split('/embed/')[1];
+else if (s.indexOf('/live/') !== -1) candidate = s.split('/live/')[1];
 
 const id = candidate.split('&')[0].split('?')[0].split('#')[0].split('/')[0];
 return id.length === 11 ? id : null;
@@ -706,7 +823,6 @@ saveTracks();
 titleInput.value = '';
 urlInput.value = '';
 playlistHint.textContent = 'Added: ' + title;
-
 selectTrack(tracks.length - 1, false);
 }
 
@@ -719,6 +835,7 @@ youtubeFrame.src = '';
 youtubeFrame.classList.remove('active');
 nowPlayingName.textContent = 'No song selected';
 openYouTubeBtn.href = '#';
+resumeBgMusicIfPlaylistEmpty();
 } else {
 selectTrack(Math.min(index, tracks.length - 1), false);
 }
@@ -734,6 +851,7 @@ nowPlayingName.textContent = track.title;
 openYouTubeBtn.href = 'https://www.youtube.com/watch?v=' + track.ytId;
 youtubeFrame.src = 'https://www.youtube-nocookie.com/embed/' + track.ytId + '?autoplay=' + (autoPlay ? '1' : '0') + '&rel=0';
 youtubeFrame.classList.add('active');
+if (autoPlay) pauseBgMusicForPlaylist();
 renderTracks();
 }
 
@@ -792,16 +910,14 @@ document.getElementById('playEmbedBtn')?.addEventListener('click', function () {
 if (!tracks.length) return;
 selectTrack(currentIndex === -1 ? 0 : currentIndex, true);
 });
+openYouTubeBtn?.addEventListener('click', pauseBgMusicForPlaylist);
 
 document.addEventListener('keydown', function (e) {
 if (e.key === 'Escape') {
 playlistToggle.checked = false;
+closePinGate();
 closeEdit();
 }
-});
-
-openToggle.addEventListener('change', function () {
-if (!openToggle.checked) playlistToggle.checked = false;
 });
 
 const fields = {
@@ -818,10 +934,20 @@ recipient: document.getElementById('inputRecipient'),
 message: document.getElementById('inputMessage'),
 sender: document.getElementById('inputSender')
 };
+const inputPinEnabled = document.getElementById('inputPinEnabled');
+const inputPinCode = document.getElementById('inputPinCode');
 
 try {
 const embedded = JSON.parse(document.getElementById('embeddedPlaylistData')?.textContent || '[]');
 if (Array.isArray(embedded) && embedded.length) tracks = embedded;
+} catch (e) {}
+
+try {
+const embeddedPin = JSON.parse(document.getElementById('embeddedPinConfig')?.textContent || '{}');
+if (embeddedPin && typeof embeddedPin === 'object') {
+pinConfig.enabled = Boolean(embeddedPin.enabled);
+pinConfig.hash = String(embeddedPin.hash || '');
+}
 } catch (e) {}
 
 if (!IS_LOCKED_EXPORT) {
@@ -840,6 +966,18 @@ const parsed = JSON.parse(savedPlaylist);
 if (Array.isArray(parsed) && parsed.length) tracks = parsed;
 }
 } catch (e) {}
+
+try {
+const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
+if (savedPin) {
+const parsedPin = JSON.parse(savedPin);
+if (parsedPin && typeof parsedPin === 'object') {
+pinConfig.enabled = Boolean(parsedPin.enabled);
+pinConfig.code = String(parsedPin.code || '');
+pinConfig.hash = String(parsedPin.hash || '');
+}
+}
+} catch (e) {}
 } else {
 document.body.classList.add('locked-gift');
 document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -854,10 +992,14 @@ if (tracks.length) selectTrack(0, false);
 function openEdit() {
 if (IS_LOCKED_EXPORT) return;
 Object.keys(fields).forEach(function (k) { inputs[k].value = fields[k].textContent; });
+if (inputPinEnabled) inputPinEnabled.checked = Boolean(pinConfig.enabled);
+if (inputPinCode) inputPinCode.value = pinConfig.code || '';
 document.getElementById('editModal').classList.add('open');
 }
+
 function closeEdit() { document.getElementById('editModal')?.classList.remove('open'); }
-function saveEdit() {
+
+async function saveEdit() {
 if (IS_LOCKED_EXPORT) return;
 const updated = {};
 Object.keys(fields).forEach(function (k) {
@@ -865,6 +1007,22 @@ fields[k].textContent = inputs[k].value;
 updated[k] = inputs[k].value;
 });
 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch (e) {}
+
+const enabled = Boolean(inputPinEnabled && inputPinEnabled.checked);
+const rawCode = (inputPinCode ? inputPinCode.value : '').replace(/\D/g, '').slice(0, 4);
+if (enabled && rawCode.length !== 4) {
+alert('Please enter a 4-digit PIN.');
+return;
+}
+
+const codeHash = rawCode ? await hashPin(rawCode) : '';
+pinConfig = { enabled: enabled, code: rawCode, hash: codeHash };
+try { localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(pinConfig)); } catch (e) {}
+
+isUnlockedInSession = false;
+openToggle.checked = false;
+playlistToggle.checked = false;
+closePinGate();
 closeEdit();
 }
 
@@ -872,7 +1030,7 @@ document.getElementById('openEditBtn')?.addEventListener('click', openEdit);
 document.getElementById('cancelEditBtn')?.addEventListener('click', closeEdit);
 document.getElementById('saveEditBtn')?.addEventListener('click', saveEdit);
 
-function exportLockedHtml() {
+async function exportLockedHtml() {
 const clone = document.documentElement.cloneNode(true);
 clone.querySelector('#openToggle')?.removeAttribute('checked');
 clone.querySelector('#playlistToggle')?.removeAttribute('checked');
@@ -887,6 +1045,15 @@ clone.querySelector('#displaySender').textContent = fields.sender.textContent;
 
 const embeddedNode = clone.querySelector('#embeddedPlaylistData');
 if (embeddedNode) embeddedNode.textContent = JSON.stringify(tracks);
+
+const finalHash = pinConfig.code ? await hashPin(pinConfig.code) : (pinConfig.hash || '');
+const pinNode = clone.querySelector('#embeddedPinConfig');
+if (pinNode) {
+pinNode.textContent = JSON.stringify({
+enabled: Boolean(pinConfig.enabled && finalHash),
+hash: finalHash
+});
+}
 
 let html = '<!DOCTYPE html>\n' + clone.outerHTML;
 html = html.replace('const IS_LOCKED_EXPORT = false;', 'const IS_LOCKED_EXPORT = true;');
