@@ -930,7 +930,8 @@ opacity: 1;
 </style>
 </head>
 <body>
-<audio id="bgMusic" src="./The%20night%20we%20met.m4a" preload="auto" loop></audio>
+<link rel="preload" as="audio" href="./The%20night%20we%20met.m4a" />
+<audio id="bgMusic" src="./The%20night%20we%20met.m4a" preload="auto" autoplay loop playsinline></audio>
 
 <input type="checkbox" id="openToggle" />
 <input type="checkbox" id="playlistToggle" />
@@ -1296,8 +1297,7 @@ displayExitMessage.textContent = (gateConfig.exitMessage || "Please exit — thi
 });
 
 function playBgMusic() {
-if (!bgMusic || isPlaylistTrackPlaying || bgMusicPausedByUser) return;
-bgMusic.play().catch(function () {});
+tryStartBgMusicNow();
 }
 
 function pauseBgMusicForPlaylist() {
@@ -1347,21 +1347,37 @@ updatePlayPauseButton();
 }
 }
 
+function tryStartBgMusicNow() {
+if (!bgMusic || isPlaylistTrackPlaying || bgMusicPausedByUser) return;
+const p = bgMusic.play();
+if (p && typeof p.catch === 'function') {
+p.catch(function () {});
+}
+}
+
+bgMusic?.addEventListener('canplay', function () {
+if (!isPlaylistTrackPlaying && !bgMusicPausedByUser && bgMusic.paused) {
+tryStartBgMusicNow();
+}
+});
+
 window.addEventListener('DOMContentLoaded', function () {
+tryStartBgMusicNow();
 if (gateConfig.enabled && !gatePassedInSession) {
 openGateQuestion();
 } else if (pinConfig.enabled && !isUnlockedInSession) {
 openPinGate();
-} else {
-playBgMusic();
 }
 });
 
-document.addEventListener('pointerdown', function unlockBgAudioOnce() {
-if (gateConfig.enabled && !gatePassedInSession) return;
-playBgMusic();
-document.removeEventListener('pointerdown', unlockBgAudioOnce);
-}, { passive: true });
+['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (evtName) {
+document.addEventListener(evtName, function unlockBgAudioInstant() {
+tryStartBgMusicNow();
+if (bgMusic && !bgMusic.paused) {
+document.removeEventListener(evtName, unlockBgAudioInstant);
+}
+}, { passive: true, capture: true });
+});
 
 function simpleFallbackHash(str) {
 let h = 2166136261;
@@ -1875,6 +1891,7 @@ document.documentElement.classList.remove('gate-boot');
 }
 })();
 
+tryStartBgMusicNow();
 applyGateConfigToDom();
 renderTracks();
 renderEvidences();
