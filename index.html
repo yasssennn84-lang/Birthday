@@ -1012,7 +1012,6 @@ opacity: 1;
 <div class="player-controls">
 <button type="button" class="player-btn" id="prevTrackBtn">Prev</button>
 <button type="button" class="player-btn" id="playEmbedBtn">Play</button>
-<a class="player-btn" id="openYouTubeBtn" href="#" target="_blank" rel="noopener noreferrer">YouTube</a>
 <button type="button" class="player-btn" id="nextTrackBtn">Next</button>
 </div>
 </div>
@@ -1206,7 +1205,6 @@ const trackListEl = document.getElementById('trackList');
 const youtubeFrame = document.getElementById('youtubeFrame');
 const nowPlayingName = document.getElementById('nowPlayingName');
 const playlistHint = document.getElementById('playlistHint');
-const openYouTubeBtn = document.getElementById('openYouTubeBtn');
 const playEmbedBtn = document.getElementById('playEmbedBtn');
 
 const evidenceListEl = document.getElementById('evidenceList');
@@ -1312,6 +1310,45 @@ isPlaylistTrackPlaying = false;
 bgMusicPausedByUser = false;
 playBgMusic();
 }
+
+
+function subscribeYouTubeEvents() {
+if (!youtubeFrame || !youtubeFrame.contentWindow) return;
+try {
+youtubeFrame.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*');
+} catch (e) {}
+}
+
+youtubeFrame?.addEventListener('load', function () {
+subscribeYouTubeEvents();
+setTimeout(subscribeYouTubeEvents, 400);
+});
+
+window.addEventListener('message', function (event) {
+if (!event || !event.data) return;
+let payload = event.data;
+if (typeof payload === 'string') {
+try { payload = JSON.parse(payload); } catch (e) { return; }
+}
+if (!payload || typeof payload !== 'object') return;
+
+let state = null;
+if (payload.event === 'onStateChange' && typeof payload.info === 'number') {
+state = payload.info;
+} else if (payload.event === 'infoDelivery' && payload.info && typeof payload.info.playerState === 'number') {
+state = payload.info.playerState;
+}
+
+if (state === 1) {
+isEmbedPlaying = true;
+updatePlayPauseButton();
+pauseBgMusicForPlaylist();
+} else if (state === 2 || state === 0) {
+isEmbedPlaying = false;
+updatePlayPauseButton();
+resumeBgMusic();
+}
+});
 
 function sendYouTubeCommand(command) {
 if (!youtubeFrame || !youtubeFrame.contentWindow) return;
@@ -1554,7 +1591,6 @@ currentIndex = -1;
 isEmbedPlaying = false;
 updatePlayPauseButton();
 nowPlayingName.textContent = 'No song selected';
-openYouTubeBtn.href = '#';
 resumeBgMusic();
 } else {
 selectTrack(Math.min(index, tracks.length - 1), false);
@@ -1568,9 +1604,9 @@ if (index < 0 || index >= tracks.length) return;
 currentIndex = index;
 const track = tracks[index];
 nowPlayingName.textContent = track.title;
-openYouTubeBtn.href = 'https://www.youtube.com/watch?v=' + track.ytId;
 youtubeFrame.src = 'https://www.youtube-nocookie.com/embed/' + track.ytId + '?enablejsapi=1&autoplay=' + (autoPlay ? '1' : '0') + '&rel=0';
 youtubeFrame.classList.add('active');
+setTimeout(subscribeYouTubeEvents, 350);
 isEmbedPlaying = Boolean(autoPlay);
 updatePlayPauseButton();
 if (autoPlay) pauseBgMusicForPlaylist();
@@ -1752,7 +1788,6 @@ if (!tracks.length) return;
 selectTrack((currentIndex + 1) % tracks.length, true);
 });
 playEmbedBtn?.addEventListener('click', togglePlayPauseTrack);
-openYouTubeBtn?.addEventListener('click', pauseBgMusicForPlaylist);
 
 document.addEventListener('keydown', function (e) {
 if (e.key === 'Escape') {
