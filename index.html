@@ -1270,7 +1270,7 @@ syncGateBlur();
 gateYesBtn?.addEventListener('click', function () {
 gatePassedInSession = true;
 closeGateScreens();
-playBgMusic();
+fadeInBgMusic();
 if (pinConfig.enabled && !isUnlockedInSession) {
 openPinGate();
 }
@@ -1294,12 +1294,62 @@ displayExitMessage.textContent = (gateConfig.exitMessage || "Please exit — thi
 }
 });
 
+const BG_FADE_DURATION_MS = 1600;
+let bgFadeTimer = null;
+let bgFadeToken = 0;
+
+function clearBgFade() {
+if (bgFadeTimer !== null) {
+clearInterval(bgFadeTimer);
+bgFadeTimer = null;
+}
+}
+
+function fadeInBgMusic(durationMs = BG_FADE_DURATION_MS) {
+if (!bgMusic || isPlaylistTrackPlaying || bgMusicPausedByUser) return;
+const token = ++bgFadeToken;
+clearBgFade();
+
+const targetVolume = 1;
+const stepMs = 40;
+const steps = Math.max(1, Math.round(durationMs / stepMs));
+let currentStep = 0;
+
+if (bgMusic.paused) {
+bgMusic.volume = 0.001;
+const p = bgMusic.play();
+if (p && typeof p.catch === 'function') {
+p.catch(function () {
+if (token === bgFadeToken) bgMusic.volume = targetVolume;
+});
+}
+} else if (bgMusic.volume >= targetVolume - 0.02) {
+bgMusic.volume = 0.02;
+}
+
+bgFadeTimer = setInterval(function () {
+if (token !== bgFadeToken || !bgMusic || isPlaylistTrackPlaying || bgMusicPausedByUser) {
+clearBgFade();
+return;
+}
+currentStep += 1;
+const progress = Math.min(1, currentStep / steps);
+const eased = 1 - Math.pow(1 - progress, 2);
+bgMusic.volume = Math.min(targetVolume, Math.max(0, eased * targetVolume));
+if (progress >= 1) {
+clearBgFade();
+}
+}, stepMs);
+}
+
 function playBgMusic() {
-tryStartBgMusicNow();
+fadeInBgMusic();
 }
 
 function pauseBgMusicForPlaylist() {
 isPlaylistTrackPlaying = true;
+bgFadeToken++;
+clearBgFade();
 if (bgMusic && !bgMusic.paused) {
 bgMusic.pause();
 }
@@ -1308,7 +1358,7 @@ bgMusic.pause();
 function resumeBgMusic() {
 isPlaylistTrackPlaying = false;
 bgMusicPausedByUser = false;
-playBgMusic();
+fadeInBgMusic();
 }
 
 
@@ -1386,11 +1436,21 @@ updatePlayPauseButton();
 
 function tryStartBgMusicNow() {
 if (!bgMusic || isPlaylistTrackPlaying || bgMusicPausedByUser) return;
-const p = bgMusic.play();
-if (p && typeof p.catch === 'function') {
-p.catch(function () {});
+fadeInBgMusic();
 }
+
+
+let bgLastWasPaused = true;
+bgMusic?.addEventListener('pause', function () {
+bgLastWasPaused = true;
+clearBgFade();
+});
+bgMusic?.addEventListener('play', function () {
+if (bgLastWasPaused && !isPlaylistTrackPlaying && !bgMusicPausedByUser && bgFadeTimer === null) {
+bgLastWasPaused = false;
+fadeInBgMusic();
 }
+});
 
 bgMusic?.addEventListener('canplay', function () {
 if (!isPlaylistTrackPlaying && !bgMusicPausedByUser && bgMusic.paused) {
